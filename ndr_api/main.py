@@ -612,8 +612,9 @@ def assignments(agent: str, session: Session = Depends(db)):
             if item:
                 item["assignment_ids"].append(assignment.assignment_id)
                 item["docket_nos"].append(order.docket_no)
+                item["order_details"].append({"order_no": order.order_no, "docket_no": order.docket_no, "order_date": order.order_date, "warehouse": order.warehouse, "shipment": order.shipment, "courier_remark": order.courier_remark})
             else:
-                grouped[key] = {"assignment_id": assignment.assignment_id, "assignment_ids": [assignment.assignment_id], "agent": agent, "order_id": order.id, "docket_no": order.docket_no, "docket_nos": [order.docket_no], "order_no": order.order_no, "order_date": order.order_date, "warehouse": order.warehouse, "customer_name": order.customer_name, "mobile": order.mobile, "alternate": order.alternate, "dx_mail": order.dx_mail, "cx_mail": order.cx_mail, "shipping_date": order.shipping_date, "courier_remark": order.courier_remark, "shipment": order.shipment}
+                grouped[key] = {"assignment_id": assignment.assignment_id, "assignment_ids": [assignment.assignment_id], "agent": agent, "order_id": order.id, "docket_no": order.docket_no, "docket_nos": [order.docket_no], "order_no": order.order_no, "order_date": order.order_date, "warehouse": order.warehouse, "customer_name": order.customer_name, "mobile": order.mobile, "alternate": order.alternate, "dx_mail": order.dx_mail, "cx_mail": order.cx_mail, "shipping_date": order.shipping_date, "courier_remark": order.courier_remark, "shipment": order.shipment, "order_details": [{"order_no": order.order_no, "docket_no": order.docket_no, "order_date": order.order_date, "warehouse": order.warehouse, "shipment": order.shipment, "courier_remark": order.courier_remark}]}
     return list(grouped.values())
 
 class RTOReceiveUpdate(BaseModel):

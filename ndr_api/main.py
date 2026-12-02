@@ -600,14 +600,21 @@ def orders(session: Session = Depends(db)):
 
 @app.get("/api/assignments")
 def assignments(agent: str, session: Session = Depends(db)):
-    rows = []
+    grouped = {}
     for assignment in session.scalars(select(CallingAssignment).where(CallingAssignment.agent == agent, CallingAssignment.assignment_date == working_date(), CallingAssignment.status == "pending")).all():
         order = session.get(Order, assignment.order_id)
         status = str(order.current_status or "").casefold()
         manual_assignment = assignment.source == "manual-ndr-upload"
         eligible_status = "shipped" in status and not any(token in status for token in ("delivered", "return", "refund", "cancel", "self collect", "rto"))
-        if order and (manual_assignment or eligible_status): rows.append({"assignment_id": assignment.assignment_id, "agent": agent, "order_id": order.id, "docket_no": order.docket_no, "order_no": order.order_no, "order_date": order.order_date, "warehouse": order.warehouse, "customer_name": order.customer_name, "mobile": order.mobile, "alternate": order.alternate, "dx_mail": order.dx_mail, "cx_mail": order.cx_mail, "shipping_date": order.shipping_date, "courier_remark": order.courier_remark, "shipment": order.shipment})
-    return rows
+        if order and (manual_assignment or eligible_status):
+            key = (str(order.customer_name or "").strip().casefold(), str(order.mobile or "").strip())
+            item = grouped.get(key)
+            if item:
+                item["assignment_ids"].append(assignment.assignment_id)
+                item["docket_nos"].append(order.docket_no)
+            else:
+                grouped[key] = {"assignment_id": assignment.assignment_id, "assignment_ids": [assignment.assignment_id], "agent": agent, "order_id": order.id, "docket_no": order.docket_no, "docket_nos": [order.docket_no], "order_no": order.order_no, "order_date": order.order_date, "warehouse": order.warehouse, "customer_name": order.customer_name, "mobile": order.mobile, "alternate": order.alternate, "dx_mail": order.dx_mail, "cx_mail": order.cx_mail, "shipping_date": order.shipping_date, "courier_remark": order.courier_remark, "shipment": order.shipment}
+    return list(grouped.values())
 
 class RTOReceiveUpdate(BaseModel):
     docket: str; received: bool = False; received_date: date | None = None
